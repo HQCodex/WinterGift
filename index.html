@@ -94,7 +94,6 @@ footer img{width:170px;border-radius:14px;background:#000}
   <section id="play" hidden>
     <p id="invite"></p>
     <div class="wheel"><div class="pointer"></div><canvas id="c" width="900" height="900"></canvas></div>
-    <input id="who" maxlength="30" placeholder="نام خود را بنویسید" aria-label="نام شما">
     <button id="spin">شروع</button>
     <div id="won" class="box" hidden></div>
     <p id="status" aria-live="polite"></p>
@@ -166,11 +165,7 @@ $('copy').onclick=()=>copyText(link,$('sendMsg'));
 /* دریافت */
 let loading=false;
 function renderResults(list){
-  $('results').replaceChildren(...list.map(r=>{
-    const c=card(r.i,new Date(r.t*1000).toLocaleDateString('fa-AF'));
-    const h=document.createElement('div');h.textContent=`از ${r.n||'ناشناس'} برای شما برآمد:`;
-    c.prepend(h);return c;
-  }));
+  $('results').replaceChildren(...list.map(r=>card(r.i,new Date(r.t*1000).toLocaleDateString('fa-AF'))));
 }
 async function refresh(){
   const code=load('myCode',null);
@@ -182,13 +177,11 @@ async function refresh(){
     if(!res.ok)throw 0;
     for(const line of (await res.text()).split('\n')){
       if(!line)continue;
-      const m=JSON.parse(line);
-      let d=null;try{d=JSON.parse(m.message)}catch{}
-      const i=typeof d==='number'?d:d?.i,n=typeof d?.n==='string'?d.n.slice(0,30):'';
-      if(m.event==='message'&&Number.isInteger(i)&&items[i]&&!saved.some(r=>r.id===m.id))saved.push({id:m.id,i,n,t:m.time});
+      const m=JSON.parse(line),i=Number(m.message);
+      if(m.event==='message'&&/^\d$/.test(m.message)&&items[i]&&!saved.some(r=>r.id===m.id))saved.push({id:m.id,i,t:m.time});
     }
     store('results',saved);renderResults(saved);
-    $('getMsg').textContent=saved.length?'تحفه‌های شما:':'هنوز کسی چرخ را نچرخانده است.';
+    $('getMsg').textContent=saved.length?'این‌ها برای شما برآمده است:':'هنوز کسی چرخ را نچرخانده است.';
   }catch{$('getMsg').textContent='اتصال برقرار نشد. انترنت را ببینید و دوباره امتحان کنید.'}
   loading=false;
 }
@@ -200,7 +193,7 @@ document.querySelectorAll('.back').forEach(b=>b.onclick=()=>show('home'));
 /* چرخ */
 const x=$('c').getContext('2d'),TAU=Math.PI*2,S=TAU/items.length;
 const pics=items.map(it=>{const p=new Image();p.onload=()=>draw();p.src=it.src;return p});
-let rot=0,code='',from='',won=null,who='';
+let rot=0,code='',from='',won=null;
 function draw(){
   x.clearRect(0,0,900,900);
   items.forEach((it,i)=>{
@@ -218,9 +211,9 @@ function draw(){
 async function deliver(){
   $('retry').hidden=true;$('status').textContent='در حال فرستادن نتیجه...';
   try{
-    const res=await fetch(API+code,{method:'POST',body:JSON.stringify({i:won,n:who})});
+    const res=await fetch(API+code,{method:'POST',body:String(won)});
     if(!res.ok)throw 0;
-    store('spin-'+code,{i:won,n:who,sent:true});
+    store('spin-'+code,{i:won,sent:true});
     $('status').textContent=`نتیجه برای ${from} فرستاده شد ✅`;
   }catch{$('status').textContent='نتیجه فرستاده نشد.';$('retry').hidden=false}
 }
@@ -231,12 +224,9 @@ function showWon(){
 $('retry').onclick=deliver;
 $('tell').onclick=()=>{const t=`در چرخ تحفه زمستانی «${items[won].name}» برایت برآمد 🎁`;shareText({text:t},t,$('status'))};
 $('spin').onclick=()=>{
-  who=$('who').value.trim();
-  if(!who){$('status').textContent='اول نام خود را بنویسید.';$('who').focus();return}
-  $('status').textContent='';$('who').hidden=true;
   $('spin').disabled=true;
   won=Math.floor(rand()*items.length);
-  store('spin-'+code,{i:won,n:who,sent:false});
+  store('spin-'+code,{i:won,sent:false});
   const start=rot,end=TAU*6-(won+.2+rand()*.6)*S;
   let t0=null;
   requestAnimationFrame(function step(t){
@@ -256,7 +246,7 @@ function route(){
   show('play');draw();
   const old=load('spin-'+code,null);
   if(old&&items[old.i]){
-    won=old.i;who=old.n||'';$('who').hidden=true;rot=-(won+.5)*S;draw();showWon();
+    won=old.i;rot=-(won+.5)*S;draw();showWon();
     if(old.sent)$('status').textContent='شما قبلاً چرخانده‌اید و نتیجه فرستاده شده است.';
     else{$('status').textContent='نتیجه هنوز فرستاده نشده است.';$('retry').hidden=false}
   }
