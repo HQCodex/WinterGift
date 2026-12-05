@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>چرخ تحفه زمستانی</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+body{font-family:Vazirmatn,Tahoma,sans-serif;background:linear-gradient(#0b2545,#13315c 55%,#1d4e7a);color:#f4f9ff;min-height:100vh;padding:24px 16px;text-align:center;line-height:1.8}
+main{max-width:480px;margin:auto;display:flex;flex-direction:column;gap:16px;align-items:center}
+section{width:100%;display:flex;flex-direction:column;gap:14px;align-items:center}
+button,input{font:inherit;border-radius:14px;padding:11px 24px}
+button{border:0;cursor:pointer;background:#ffd166;color:#10233f;font-weight:bold}
+button.alt{background:#ffffff22;color:#fff}
+button:disabled{opacity:.5}
+input{width:100%;border:1px solid #fff5;background:#0004;color:#fff;text-align:center}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.wheel{position:relative;width:100%;aspect-ratio:1}
+canvas{width:100%;height:100%}
+.pointer{position:absolute;top:-6px;left:50%;transform:translateX(-50%);border-left:14px solid transparent;border-right:14px solid transparent;border-top:30px solid #e63946;z-index:1}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:10px;width:100%}
+.item{background:#fff;color:#10233f;border-radius:16px;padding:10px;font-weight:bold}
+.item img{width:72px;height:72px;display:block;margin:auto}
+.big{width:100%;max-width:240px}
+.big img{width:150px;height:150px}
+.box{width:100%;background:#ffffff14;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px;align-items:center}
+.link{direction:ltr;word-break:break-all;user-select:all;font-size:.85rem}
+</style>
+</head>
+<body>
+<main>
+  <h1>❄️ چرخ تحفه زمستانی</h1>
+
+  <section id="home">
+    <div class="row"><button id="goSend">ارسال</button><button id="goGet" class="alt">دریافت</button></div>
+    <div id="gallery" class="grid"></div>
+  </section>
+
+  <section id="send" hidden>
+    <p>نام خود را بنویسید و لینک را به طرف مقابل بفرستید. هر چه در چرخ برآمد، برایتان می‌خرد.</p>
+    <input id="me" maxlength="30" placeholder="نام شما">
+    <button id="make">ساختن و ارسال لینک</button>
+    <div id="linkBox" class="box" hidden>
+      <div id="link" class="link"></div>
+      <button id="copy">کاپی لینک</button>
+    </div>
+    <p id="sendMsg"></p>
+    <button class="alt back">برگشت</button>
+  </section>
+
+  <section id="get" hidden>
+    <h2>تحفه‌های دریافتی</h2>
+    <p id="getMsg"></p>
+    <div id="results" class="grid"></div>
+    <button id="refresh">تازه کردن</button>
+    <button class="alt back">برگشت</button>
+  </section>
+
+  <section id="play" hidden>
+    <p id="invite"></p>
+    <div class="wheel"><div class="pointer"></div><canvas id="c" width="900" height="900"></canvas></div>
+    <button id="spin">شروع</button>
+    <div id="won" class="box" hidden></div>
+    <p id="status" aria-live="polite"></p>
+    <div class="row"><button id="retry" hidden>دوباره فرستادن</button><button id="tell" class="alt" hidden>فرستادن نتیجه با پیام</button></div>
+  </section>
+  <footer class="box">
+    <div>👨‍💻 سازنده</div>
+    <strong style="font-size:1.25rem;color:#ffd166">حسیب الله قاسمی</strong>
+    <div>طراح و سازنده چرخ تحفه زمستانی ❄️</div>
+  </footer>
+</main>
+
+<script>
+const svg=b=>'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="200" height="200" stroke="#10233f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">${b}</svg>`);
+const items=[
+ ['بالاپوش','<path fill="#c1121f" d="M35 12h30l20 16 8 45-14 3-7-32v46H28V44l-7 32-14-3 8-45z"/><path fill="none" d="M50 28v62M35 12l15 16 15-16"/><path d="M57 42h1M57 56h1M57 70h1" stroke-width="6"/>'],
+ ['شال گردن','<path fill="#2a9d8f" d="M28 18q22-14 44 0v22q-22 12-44 0z"/><path fill="#2a9d8f" d="M54 40l18-4 8 46-20 4z"/><path fill="none" stroke="#fff" d="M30 28q20 9 40 0M59 62l17-3M61 74l17-3"/><path d="M63 87v8M70 86v8M77 84v8"/>'],
+ ['دستکش','<path fill="#f4a261" d="M30 72V30q0-20 20-20t20 20v18q18-14 20 0 0 8-20 30z"/><path fill="#e76f51" d="M28 72h44v20H28z"/>'],
+ ['کلاه','<path fill="#7b2cbf" d="M18 70q0-52 32-52t32 52z"/><path fill="#c77dff" d="M13 66h74v20H13z"/><circle cx="50" cy="16" r="11" fill="#fff"/><path d="M28 70v12M42 70v12M58 70v12M72 70v12"/>'],
+ ['بوت','<path fill="#8d5524" d="M28 18h28v38l28 12q8 5 6 18H28z"/><path fill="#3d2b1f" d="M26 82h66v10H26z"/><path fill="#f1e3cf" d="M24 10h36v14H24z"/><path stroke="#fff" d="M46 34l10 4M46 46l10 4"/>'],
+ ['جوراب','<path fill="#457b9d" d="M38 10h30v48L45 84q-14 13-26 1T21 62l17-14z"/><path fill="#fff" d="M38 10h30v14H38z"/><path fill="none" stroke="#fff" d="M38 36h30M38 46h30"/>'],
+ ['کمپل','<rect x="12" y="22" width="76" height="60" rx="9" fill="#e9c46a"/><path fill="none" stroke="#c1121f" stroke-width="6" d="M32 24v56M68 24v56M14 40h72M14 64h72"/>'],
+ ['ترموز','<rect x="30" y="24" width="38" height="68" rx="9" fill="#264653"/><rect x="34" y="8" width="30" height="16" rx="4" fill="#a8b5bd"/><path fill="none" stroke-width="6" d="M68 40q20 0 18 20t-18 16"/><path fill="#e9c46a" d="M30 48h38v20H30z"/>']
+].map(([name,art])=>({name,src:svg(art)}));
+
+const $=id=>document.getElementById(id);
+const API='https://ntfy.sh/wintergift-';
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+const rand=()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296;
+const newCode=()=>[...crypto.getRandomValues(new Uint8Array(12))].map(b=>b.toString(16).padStart(2,'0')).join('');
+const show=id=>document.querySelectorAll('section').forEach(s=>s.hidden=s.id!==id);
+
+function card(i,note){
+  const d=document.createElement('div');d.className='item';
+  const img=new Image();img.src=items[i].src;img.alt=items[i].name;
+  d.append(img,items[i].name);
+  if(note){const s=document.createElement('div');s.textContent=note;s.style.fontWeight='normal';d.append(s)}
+  return d;
+}
+items.forEach((_,i)=>$('gallery').append(card(i)));
+
+async function copyText(t,msg){
+  try{await navigator.clipboard.writeText(t);msg.textContent='کاپی شد.'}
+  catch{msg.textContent='کاپی نشد؛ لینک را دستی انتخاب کنید.'}
+}
+async function shareText(data,full,msg){
+  if(navigator.share){try{await navigator.share(data);return}catch(e){if(e.name==='AbortError')return}}
+  await copyText(full,msg);
+}
+
+/* ارسال */
+let link='';
+$('goSend').onclick=()=>{show('send');$('me').value=load('myName','')};
+$('make').onclick=()=>{
+  if(!/^https?:$/.test(location.protocol)){$('sendMsg').textContent='اول این فایل را در انترنت قرار دهید؛ لینک فایل داخل موبایل برای دیگران باز نمی‌شود.';return}
+  const name=$('me').value.trim();
+  if(!name){$('sendMsg').textContent='نام خود را بنویسید.';return}
+  const code=load('myCode',null)||newCode();
+  store('myCode',code);store('myName',name);
+  link=location.href.split('#')[0]+'#'+new URLSearchParams({g:code,n:name});
+  $('link').textContent=link;$('linkBox').hidden=false;$('sendMsg').textContent='';
+  shareText({title:'تحفه زمستانی',text:'چرخ را بچرخان و تحفه‌ام را بخر 🎁',url:link},link,$('sendMsg'));
+};
+$('copy').onclick=()=>copyText(link,$('sendMsg'));
+
+/* دریافت */
+let loading=false;
+function renderResults(list){
+  $('results').replaceChildren(...list.map(r=>card(r.i,new Date(r.t*1000).toLocaleDateString('fa-AF'))));
+}
+async function refresh(){
+  const code=load('myCode',null);
+  if(!code){renderResults([]);$('getMsg').textContent='هنوز لینکی نساخته‌اید. اول «ارسال» را بزنید.';return}
+  if(loading)return;loading=true;
+  const saved=load('results',[]);renderResults(saved);
+  try{
+    const res=await fetch(API+code+'/json?poll=1&since=all',{cache:'no-store'});
+    if(!res.ok)throw 0;
+    for(const line of (await res.text()).split('\n')){
+      if(!line)continue;
+      const m=JSON.parse(line),i=Number(m.message);
+      if(m.event==='message'&&/^\d$/.test(m.message)&&items[i]&&!saved.some(r=>r.id===m.id))saved.push({id:m.id,i,t:m.time});
+    }
+    store('results',saved);renderResults(saved);
+    $('getMsg').textContent=saved.length?'این‌ها برای شما برآمده است:':'هنوز کسی چرخ را نچرخانده است.';
+  }catch{$('getMsg').textContent='اتصال برقرار نشد. انترنت را ببینید و دوباره امتحان کنید.'}
+  loading=false;
+}
+$('goGet').onclick=()=>{show('get');$('getMsg').textContent='در حال بررسی...';refresh()};
+$('refresh').onclick=refresh;
+setInterval(()=>{if(!$('get').hidden&&!document.hidden)refresh()},15000);
+document.querySelectorAll('.back').forEach(b=>b.onclick=()=>show('home'));
+
+/* چرخ */
+const x=$('c').getContext('2d'),TAU=Math.PI*2,S=TAU/items.length;
+const pics=items.map(it=>{const p=new Image();p.onload=()=>draw();p.src=it.src;return p});
+let rot=0,code='',from='',won=null;
+function draw(){
+  x.clearRect(0,0,900,900);
+  items.forEach((it,i)=>{
+    const a=-Math.PI/2+i*S+rot;
+    x.beginPath();x.moveTo(450,450);x.arc(450,450,445,a,a+S);x.closePath();
+    x.fillStyle=i%2?'#ffffff':'#cfe8ff';x.fill();
+    x.save();x.translate(450,450);x.rotate(a+S/2+Math.PI/2);
+    if(pics[i].complete&&pics[i].naturalWidth)x.drawImage(pics[i],-70,-400,140,140);
+    x.fillStyle='#10233f';x.font='bold 32px Tahoma';x.textAlign='center';x.direction='rtl';
+    x.fillText(it.name,0,-225);x.restore();
+  });
+  x.beginPath();x.arc(450,450,70,0,TAU);x.fillStyle='#10233f';x.fill();
+  x.font='60px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillStyle='#fff';x.fillText('🎁',450,454);x.textBaseline='alphabetic';
+}
+async function deliver(){
+  $('retry').hidden=true;$('status').textContent='در حال فرستادن نتیجه...';
+  try{
+    const res=await fetch(API+code,{method:'POST',body:String(won)});
+    if(!res.ok)throw 0;
+    store('spin-'+code,{i:won,sent:true});
+    $('status').textContent=`نتیجه برای ${from} فرستاده شد ✅`;
+  }catch{$('status').textContent='نتیجه فرستاده نشد.';$('retry').hidden=false}
+}
+function showWon(){
+  const c=card(won);c.classList.add('big');
+  $('won').replaceChildren('🎉 برآمد:',c);$('won').hidden=false;$('tell').hidden=false;$('spin').hidden=true;
+}
+$('retry').onclick=deliver;
+$('tell').onclick=()=>{const t=`در چرخ تحفه زمستانی «${items[won].name}» برایت برآمد 🎁`;shareText({text:t},t,$('status'))};
+$('spin').onclick=()=>{
+  $('spin').disabled=true;
+  won=Math.floor(rand()*items.length);
+  store('spin-'+code,{i:won,sent:false});
+  const start=rot,end=TAU*6-(won+.2+rand()*.6)*S;
+  let t0=null;
+  requestAnimationFrame(function step(t){
+    t0??=t;
+    const p=Math.min((t-t0)/5000,1);
+    rot=start+(end-start)*(1-Math.pow(1-p,4));draw();
+    if(p<1)return requestAnimationFrame(step);
+    showWon();deliver();
+  });
+};
+
+function route(){
+  const q=new URLSearchParams(location.hash.slice(1)),g=q.get('g');
+  if(!g||!/^[0-9a-f]{24}$/.test(g)||g===load('myCode',null)){show('home');return}
+  code=g;from=(q.get('n')||'دوست شما').slice(0,30);
+  $('invite').textContent=`${from} تحفه زمستانی می‌خواهد. هر چه برآمد، برایش بخرید!`;
+  show('play');draw();
+  const old=load('spin-'+code,null);
+  if(old&&items[old.i]){
+    won=old.i;rot=-(won+.5)*S;draw();showWon();
+    if(old.sent)$('status').textContent='شما قبلاً چرخانده‌اید و نتیجه فرستاده شده است.';
+    else{$('status').textContent='نتیجه هنوز فرستاده نشده است.';$('retry').hidden=false}
+  }
+}
+addEventListener('hashchange',()=>location.reload());
+route();
+</script>
+</body>
+</html>
