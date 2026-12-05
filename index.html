@@ -17,7 +17,7 @@ button:disabled{opacity:.5}
 input{width:100%;border:1px solid #fff5;background:#0004;color:#fff;text-align:center}
 .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 .wheel{position:relative;width:100%;aspect-ratio:1}
-canvas{width:100%;height:100%}
+.wheel canvas{width:100%;height:100%}
 .pointer{position:absolute;top:-6px;left:50%;transform:translateX(-50%);border-left:14px solid transparent;border-right:14px solid transparent;border-top:30px solid #e63946;z-index:1}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:10px;width:100%}
 .item{background:#fff;color:#10233f;border-radius:16px;padding:10px;font-weight:bold}
@@ -54,6 +54,10 @@ footer img{width:170px;border-radius:14px;background:#000}
 .powered{color:#8fa3bd;letter-spacing:.12em;font-size:.85rem}
 .powered b{color:#00e5ff}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important}}
+.from{margin-bottom:6px;font-weight:normal;font-size:.85rem}
+.from strong{display:block;font-size:1.1rem;color:#fff;background:linear-gradient(135deg,#0057ff,#0096c7);border-radius:12px;padding:2px 8px;overflow-wrap:anywhere}
+#results{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+#snow{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700;900&display=swap">
 </head>
@@ -63,6 +67,7 @@ footer img{width:170px;border-radius:14px;background:#000}
   <div class="bar"><i></i></div>
   <div class="powered">Powered by <b>HQ Codex</b></div>
 </div>
+<canvas id="snow" aria-hidden="true"></canvas>
 <main>
   <h1>❄️ چرخ تحفه زمستانی</h1>
 
@@ -94,6 +99,7 @@ footer img{width:170px;border-radius:14px;background:#000}
   <section id="play" hidden>
     <p id="invite"></p>
     <div class="wheel"><div class="pointer"></div><canvas id="c" width="900" height="900"></canvas></div>
+    <input id="who" maxlength="30" placeholder="نام خود را بنویسید" aria-label="نام شما">
     <button id="spin">شروع</button>
     <div id="won" class="box" hidden></div>
     <p id="status" aria-live="polite"></p>
@@ -119,6 +125,26 @@ const items=[
  ['جوراب','<path fill="#457b9d" d="M38 10h30v48L45 84q-14 13-26 1T21 62l17-14z"/><path fill="#fff" d="M38 10h30v14H38z"/><path fill="none" stroke="#fff" d="M38 36h30M38 46h30"/>'],
  ['کمپل','<rect x="12" y="22" width="76" height="60" rx="9" fill="#e9c46a"/><path fill="none" stroke="#c1121f" stroke-width="6" d="M32 24v56M68 24v56M14 40h72M14 64h72"/>'],
  ['ترموز','<rect x="30" y="24" width="38" height="68" rx="9" fill="#264653"/><rect x="34" y="8" width="30" height="16" rx="4" fill="#a8b5bd"/><path fill="none" stroke-width="6" d="M68 40q20 0 18 20t-18 16"/><path fill="#e9c46a" d="M30 48h38v20H30z"/>']
+,
+ ['انترنت ۱۰ جی‌بی','<circle cx="50" cy="50" r="42" fill="#0077ff"/><path fill="none" stroke="#fff" stroke-width="7" d="M22 43q28-26 56 0M33 56q17-16 34 0"/><circle cx="50" cy="70" r="6" fill="#fff"/>'],
+ ['کریدت ۱۰۰۰ افغانی','<rect x="26" y="8" width="48" height="84" rx="10" fill="#264653"/><rect x="32" y="18" width="36" height="58" fill="#cfe8ff"/><circle cx="50" cy="47" r="14" fill="#ffd166"/><path fill="none" d="M50 39v16M45 43h10M45 51h10M45 84h10"/>'],
+ ['جاکت','<path fill="#2a9d8f" d="M34 14q16 12 32 0l18 12 10 50-14 4-8-34v44H28V46l-8 34-14-4 10-50z"/><path fill="none" stroke="#fff" d="M30 62l8-7 8 7 8-7 8 7 8-7M30 80h40"/>']
+,
+ ['مهمانی','<circle cx="50" cy="58" r="34" fill="#fff"/><circle cx="50" cy="58" r="23" fill="#ffd166"/><path fill="#e76f51" d="M32 60q4-22 24-16t10 22q-20 14-34-6z"/><path fill="none" stroke="#c1121f" stroke-width="5" d="M38 20q-8-6 0-14M52 20q-8-6 0-14M66 20q-8-6 0-14"/>']
+,
+ ['بخاری','<rect x="20" y="22" width="60" height="62" rx="8" fill="#6c757d"/><rect x="30" y="34" width="40" height="30" rx="4" fill="#ffd166"/><path fill="#e63946" d="M50 38q16 14 6 24H44q-10-10 6-24z"/><path d="M28 84v9M72 84v9M34 74h32"/>'],
+ ['میوه خشک','<circle cx="34" cy="44" r="13" fill="#8d5524"/><circle cx="54" cy="36" r="14" fill="#e9c46a"/><circle cx="68" cy="48" r="12" fill="#9d4edd"/><path fill="#c1121f" d="M12 52h76q-4 38-38 38T12 52z"/>'],
+ ['عطر','<rect x="26" y="38" width="48" height="54" rx="12" fill="#ff8fab"/><rect x="40" y="24" width="20" height="14" fill="#adb5bd"/><rect x="34" y="8" width="32" height="16" rx="5" fill="#ffd166"/><rect x="36" y="54" width="28" height="22" rx="4" fill="#fff"/>'],
+ ['ساعت','<path fill="#3d2b1f" d="M36 6h28l4 26H32zM32 68h36l-4 26H36z"/><circle cx="50" cy="50" r="28" fill="#ffd166"/><circle cx="50" cy="50" r="20" fill="#fff"/><path fill="none" d="M50 38v12l10 6"/>']
+,
+ ['چتر','<path fill="#e63946" d="M8 50q4-40 42-40t42 40q-10-10-21 0-10-10-21 0-11-10-21 0-11-10-21 0z"/><path fill="none" stroke-width="5" d="M50 50v32q0 12-14 6"/>'],
+ ['کتاب','<path fill="#457b9d" d="M18 14h56q8 0 8 8v66H28q-10 0-10-9z"/><path fill="#fff" d="M28 72h54v16H28q-10-8 0-16z"/><path stroke="#ffd166" stroke-width="5" d="M32 30h36M32 44h26"/>'],
+ ['گوشکی','<path fill="none" stroke-width="8" d="M18 62V48q0-34 32-34t32 34v14"/><rect x="10" y="52" width="22" height="36" rx="10" fill="#7b2cbf"/><rect x="68" y="52" width="22" height="36" rx="10" fill="#7b2cbf"/>'],
+ ['چاکلیت','<rect x="24" y="8" width="52" height="84" rx="6" fill="#6f4518"/><path fill="none" d="M50 12v42M28 24h44M28 40h44"/><path fill="#c1121f" d="M22 54h56v38H22z"/><path stroke="#ffd166" stroke-width="5" d="M34 72h32"/>'],
+ ['کیک','<rect x="14" y="46" width="72" height="44" rx="8" fill="#f4a261"/><path fill="#ff8fab" d="M14 54q0-12 12-12h48q12 0 12 12v6q-9 12-18 0-9 12-18 0-9 12-18 0-9 12-18 0z"/><path stroke="#457b9d" stroke-width="6" d="M50 24v18"/><path fill="#ffd166" d="M50 6q10 10 0 14-10-4 0-14z"/>'],
+ ['پاوربانک','<rect x="26" y="10" width="48" height="80" rx="10" fill="#264653"/><path fill="#ffd166" d="M54 24L36 54h13l-4 24 20-33H52z"/>'],
+ ['بکس','<path fill="none" stroke-width="7" d="M36 26q0-18 14-18t14 18"/><rect x="18" y="24" width="64" height="68" rx="18" fill="#2a9d8f"/><rect x="30" y="56" width="40" height="26" rx="6" fill="#e9c46a"/><path d="M30 42h40"/>'],
+ ['گل','<path fill="none" stroke="#2d6a4f" stroke-width="6" d="M50 50v42M50 76q-20 0-22-16 18 0 22 16"/><g fill="#e63946"><circle cx="50" cy="18" r="14"/><circle cx="68" cy="32" r="14"/><circle cx="61" cy="50" r="14"/><circle cx="39" cy="50" r="14"/><circle cx="32" cy="32" r="14"/></g><circle cx="50" cy="35" r="11" fill="#ffd166"/>']
 ].map(([name,art])=>({name,src:svg(art)}));
 
 const $=id=>document.getElementById(id);
@@ -165,7 +191,13 @@ $('copy').onclick=()=>copyText(link,$('sendMsg'));
 /* دریافت */
 let loading=false;
 function renderResults(list){
-  $('results').replaceChildren(...list.map(r=>card(r.i,new Date(r.t*1000).toLocaleDateString('fa-AF'))));
+  $('results').replaceChildren(...list.map(r=>{
+    const c=card(r.i,new Date(r.t*1000).toLocaleDateString('fa-AF'));
+    const h=document.createElement('div');h.className='from';
+    const b=document.createElement('strong');b.textContent=`👤 ${r.n||'ناشناس'}`;
+    h.append(b,'برایش برآمد:');
+    c.prepend(h);return c;
+  }));
 }
 async function refresh(){
   const code=load('myCode',null);
@@ -177,11 +209,13 @@ async function refresh(){
     if(!res.ok)throw 0;
     for(const line of (await res.text()).split('\n')){
       if(!line)continue;
-      const m=JSON.parse(line),i=Number(m.message);
-      if(m.event==='message'&&/^\d$/.test(m.message)&&items[i]&&!saved.some(r=>r.id===m.id))saved.push({id:m.id,i,t:m.time});
+      const m=JSON.parse(line);
+      let d=null;try{d=JSON.parse(m.message)}catch{}
+      const i=typeof d==='number'?d:d?.i,n=typeof d?.n==='string'?d.n.slice(0,30):'';
+      if(m.event==='message'&&Number.isInteger(i)&&items[i]&&!saved.some(r=>r.id===m.id))saved.push({id:m.id,i,n,t:m.time});
     }
     store('results',saved);renderResults(saved);
-    $('getMsg').textContent=saved.length?'این‌ها برای شما برآمده است:':'هنوز کسی چرخ را نچرخانده است.';
+    $('getMsg').textContent=saved.length?'تحفه‌های شما:':'هنوز کسی چرخ را نچرخانده است.';
   }catch{$('getMsg').textContent='اتصال برقرار نشد. انترنت را ببینید و دوباره امتحان کنید.'}
   loading=false;
 }
@@ -193,17 +227,20 @@ document.querySelectorAll('.back').forEach(b=>b.onclick=()=>show('home'));
 /* چرخ */
 const x=$('c').getContext('2d'),TAU=Math.PI*2,S=TAU/items.length;
 const pics=items.map(it=>{const p=new Image();p.onload=()=>draw();p.src=it.src;return p});
-let rot=0,code='',from='',won=null;
+let rot=0,code='',from='',won=null,who='';
 function draw(){
   x.clearRect(0,0,900,900);
   items.forEach((it,i)=>{
     const a=-Math.PI/2+i*S+rot;
     x.beginPath();x.moveTo(450,450);x.arc(450,450,445,a,a+S);x.closePath();
     x.fillStyle=i%2?'#ffffff':'#cfe8ff';x.fill();
-    x.save();x.translate(450,450);x.rotate(a+S/2+Math.PI/2);
-    if(pics[i].complete&&pics[i].naturalWidth)x.drawImage(pics[i],-70,-400,140,140);
-    x.fillStyle='#10233f';x.font='bold 32px Tahoma';x.textAlign='center';x.direction='rtl';
-    x.fillText(it.name,0,-225);x.restore();
+    x.save();x.translate(450,450);x.rotate(a+S/2);
+    if(pics[i].complete&&pics[i].naturalWidth){
+      x.save();x.translate(395,0);x.rotate(Math.PI/2);x.drawImage(pics[i],-38,-38,76,76);x.restore();
+    }
+    x.fillStyle='#10233f';x.font='bold 28px Tahoma';x.textAlign='center';x.textBaseline='middle';x.direction='rtl';
+    x.fillText(it.name,218,0,262);
+    x.restore();
   });
   x.beginPath();x.arc(450,450,70,0,TAU);x.fillStyle='#10233f';x.fill();
   x.font='60px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillStyle='#fff';x.fillText('🎁',450,454);x.textBaseline='alphabetic';
@@ -211,9 +248,9 @@ function draw(){
 async function deliver(){
   $('retry').hidden=true;$('status').textContent='در حال فرستادن نتیجه...';
   try{
-    const res=await fetch(API+code,{method:'POST',body:String(won)});
+    const res=await fetch(API+code,{method:'POST',body:JSON.stringify({i:won,n:who})});
     if(!res.ok)throw 0;
-    store('spin-'+code,{i:won,sent:true});
+    store('spin-'+code,{i:won,n:who,sent:true});
     $('status').textContent=`نتیجه برای ${from} فرستاده شد ✅`;
   }catch{$('status').textContent='نتیجه فرستاده نشد.';$('retry').hidden=false}
 }
@@ -224,9 +261,12 @@ function showWon(){
 $('retry').onclick=deliver;
 $('tell').onclick=()=>{const t=`در چرخ تحفه زمستانی «${items[won].name}» برایت برآمد 🎁`;shareText({text:t},t,$('status'))};
 $('spin').onclick=()=>{
+  who=$('who').value.trim();
+  if(!who){$('status').textContent='اول نام خود را بنویسید.';$('who').focus();return}
+  $('status').textContent='';$('who').hidden=true;
   $('spin').disabled=true;
   won=Math.floor(rand()*items.length);
-  store('spin-'+code,{i:won,sent:false});
+  store('spin-'+code,{i:won,n:who,sent:false});
   const start=rot,end=TAU*6-(won+.2+rand()*.6)*S;
   let t0=null;
   requestAnimationFrame(function step(t){
@@ -246,13 +286,27 @@ function route(){
   show('play');draw();
   const old=load('spin-'+code,null);
   if(old&&items[old.i]){
-    won=old.i;rot=-(won+.5)*S;draw();showWon();
+    won=old.i;who=old.n||'';$('who').hidden=true;rot=-(won+.5)*S;draw();showWon();
     if(old.sent)$('status').textContent='شما قبلاً چرخانده‌اید و نتیجه فرستاده شده است.';
     else{$('status').textContent='نتیجه هنوز فرستاده نشده است.';$('retry').hidden=false}
   }
 }
 addEventListener('hashchange',()=>location.reload());
 route();
+
+const sn=$('snow'),sx=sn.getContext('2d');
+let W,H;
+const size=()=>{W=sn.width=innerWidth;H=sn.height=innerHeight};
+size();addEventListener('resize',size);
+const flakes=Array.from({length:130},()=>({x:Math.random(),y:Math.random(),r:1+Math.random()*3,p:Math.random()*7}));
+(function fall(t=0){
+  sx.clearRect(0,0,W,H);sx.fillStyle='#ffffffcc';
+  for(const f of flakes){
+    f.y=(f.y+f.r*.00045)%1;
+    sx.beginPath();sx.arc(f.x*W+Math.sin(t/1000+f.p)*18,f.y*H,f.r,0,TAU);sx.fill();
+  }
+  requestAnimationFrame(fall);
+})();
 
 const splash=$('splash'),hide=()=>splash.classList.add('off');
 $('flogo').src=splash.querySelector('img').src;
